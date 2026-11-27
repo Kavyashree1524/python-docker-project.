@@ -1,6 +1,6 @@
 import requests
 
-print("Hello! Welcome to Jenkins Docker Automation")
+print("Updated Jenkins Docker Automation")
 
 response = requests.get("https://httpbin.org/get")
 
