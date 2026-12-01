@@ -92,10 +92,6 @@ pipeline {
                     echo "===== Pod Description ====="
                     kubectl describe pods -l app=python-app
 
-                    echo "===== Container Image Details ====="
-                    kubectl get pods -l app=python-app \
-                    -o jsonpath='{range .items[*]}{.metadata.name}{" => "}{.status.containerStatuses[0].image}{" | "}{.status.containerStatuses[0].imageID}{"\n"}{end}'
-
                     echo "===== Kubernetes Events ====="
                     kubectl get events --sort-by='.lastTimestamp'
 
