@@ -85,6 +85,9 @@ pipeline {
                     kubectl get deployments
 
                     kubectl get pods -o wide
+
+                    echo "===== Deployment Details ====="
+                    kubectl describe deployment python-deployment
                 '''
             }
         }
@@ -92,11 +95,11 @@ pipeline {
 
     post {
         success {
-            echo 'Docker image successfully pushed to Docker Hub!'
+            echo 'SUCCESS: Docker image pushed and Kubernetes deployment completed!'
         }
 
         failure {
-            echo 'Docker automation failed. Check console output.'
+            echo 'FAILED: Check Jenkins Console Output.'
         }
     }
 }
