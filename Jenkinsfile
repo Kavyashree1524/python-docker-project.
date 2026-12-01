@@ -80,14 +80,29 @@ pipeline {
         stage('Verify Deployment') {
             steps {
                 sh '''
-                    kubectl rollout status deployment/python-deployment
+                    echo "===== Deployment Status ====="
+                    kubectl get deployment python-deployment
 
-                    kubectl get deployments
-
-                    kubectl get pods -o wide
-
-                    echo "===== Deployment Details ====="
+                    echo "===== Deployment Description ====="
                     kubectl describe deployment python-deployment
+
+                    echo "===== Pod Status ====="
+                    kubectl get pods -l app=python-app -o wide
+
+                    echo "===== Pod Description ====="
+                    kubectl describe pods -l app=python-app
+
+                    echo "===== Container Image Details ====="
+                    kubectl get pods -l app=python-app \
+                    -o jsonpath='{range .items[*]}{.metadata.name}{" => "}{.status.containerStatuses[0].image}{" | "}{.status.containerStatuses[0].imageID}{"\n"}{end}'
+
+                    echo "===== Kubernetes Events ====="
+                    kubectl get events --sort-by='.lastTimestamp'
+
+                    echo "===== Rollout Status ====="
+                    kubectl rollout status deployment/python-deployment --timeout=180s
+
+                    echo "===== Verification Completed ====="
                 '''
             }
         }
