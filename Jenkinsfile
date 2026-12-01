@@ -57,6 +57,37 @@ pipeline {
                 }
             }
         }
+        // 5. Check Kubernetes connection
+        stage('Check Kubernetes Connection') {
+            steps {
+                sh 'kubectl get nodes'
+            }
+        }
+
+        // 6. Deploy application to Kubernetes
+        stage('Deploy to Kubernetes') {
+            steps {
+                sh '''
+                    kubectl set image deployment/python-deployment \
+                    python-container=${IMAGE_NAME}:${BUILD_NUMBER} \
+                    --record=false || \
+                    kubectl apply -f k8s/deployment.yaml
+                '''
+            }
+        }
+
+        // 7. Verify deployment
+        stage('Verify Deployment') {
+            steps {
+                sh '''
+                    kubectl rollout status deployment/python-deployment
+
+                    kubectl get deployments
+
+                    kubectl get pods -o wide
+                '''
+            }
+        }
     }
 
     post {
