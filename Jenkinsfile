@@ -1,7 +1,17 @@
-
+```groovy
 pipeline {
 
     agent any
+
+    // Automatically clean old build history
+    options {
+        buildDiscarder(
+            logRotator(
+                numToKeepStr: '5',
+                daysToKeepStr: '5'
+            )
+        )
+    }
 
     environment {
         IMAGE_NAME = "kavyashreeh/pytho-docker-project"
@@ -45,8 +55,8 @@ pipeline {
                     set -e
 
                     export DOCKER_CONFIG=$(mktemp -d)
-                    trap 'docker logout >/dev/null 2>&1 || true; unset SECRET_JSON DOCKER_USER DOCKER_PASS' EXIT
-                   
+                    trap 'docker logout >/dev/null 2>&1 || true; unset SECRET_JSON DOCKER_USER DOCKER_PASS; rm -rf "$DOCKER_CONFIG"' EXIT
+
                     echo "Retrieving Docker Hub credentials from AWS Secrets Manager"
 
                     SECRET_JSON=$(aws secretsmanager get-secret-value \
@@ -65,8 +75,6 @@ pipeline {
                     fi
 
                     echo "Docker Hub credentials retrieved successfully"
-
-
 
                     echo "$DOCKER_PASS" | docker login \
                         -u "$DOCKER_USER" --password-stdin
@@ -141,3 +149,4 @@ pipeline {
         }
     }
 }
+```
