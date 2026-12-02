@@ -52,8 +52,8 @@ pipeline {
                         --query SecretString \
                         --output text)
 
-                    DOCKER_USER=$(echo "$SECRET_JSON" | jq -r '.username')
-                    DOCKER_PASS=$(echo "$SECRET_JSON" | jq -r '.password')
+                    DOCKER_USER=$(echo "$SECRET_JSON" | jq -r '."docker-username"')
+                    DOCKER_PASS=$(echo "$SECRET_JSON" | jq -r '."docker-password"')
 
                     if [ -z "$DOCKER_USER" ] || [ -z "$DOCKER_PASS" ] ||
                        [ "$DOCKER_USER" = "null" ] || [ "$DOCKER_PASS" = "null" ]; then
