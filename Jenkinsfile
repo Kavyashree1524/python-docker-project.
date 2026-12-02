@@ -44,6 +44,9 @@ pipeline {
                     set +x
                     set -e
 
+                    export DOCKER_CONFIG=$(mktemp -d)
+                    trap 'docker logout >/dev/null 2>&1 || true; unset SECRET_JSON DOCKER_USER DOCKER_PASS' EXIT
+                   
                     echo "Retrieving Docker Hub credentials from AWS Secrets Manager"
 
                     SECRET_JSON=$(aws secretsmanager get-secret-value \
@@ -63,7 +66,7 @@ pipeline {
 
                     echo "Docker Hub credentials retrieved successfully"
 
-                    trap 'docker logout >/dev/null 2>&1 || true; unset SECRET_JSON DOCKER_USER DOCKER_PASS' EXIT
+
 
                     echo "$DOCKER_PASS" | docker login \
                         -u "$DOCKER_USER" --password-stdin
