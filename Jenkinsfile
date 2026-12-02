@@ -5,6 +5,8 @@ pipeline {
 
     environment {
         IMAGE_NAME = "kavyashreeh/pytho-docker-project"
+        AWS_REGION = "ap-south-1"
+        SECRET_NAME = "dockerhub/credentials"
     }
 
     stages {
@@ -38,45 +40,67 @@ pipeline {
 
         stage('Docker Login and Push') {
             steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub-credentials',
-                    usernameVariable: 'DOCKER_USER',
-                    passwordVariable: 'DOCKER_PASS'
-                )]) {
+                sh '''
+                    set +x
+                    set -e
 
-                    sh '''
-                        echo "$DOCKER_PASS" | docker login \
+                    echo "Retrieving Docker Hub credentials from AWS Secrets Manager"
+
+                    SECRET_JSON=$(aws secretsmanager get-secret-value \
+                        --secret-id "$SECRET_NAME" \
+                        --region "$AWS_REGION" \
+                        --query SecretString \
+                        --output text)
+
+                    DOCKER_USER=$(echo "$SECRET_JSON" | jq -r '.username')
+                    DOCKER_PASS=$(echo "$SECRET_JSON" | jq -r '.password')
+
+                    if [ -z "$DOCKER_USER" ] || [ -z "$DOCKER_PASS" ] ||
+                       [ "$DOCKER_USER" = "null" ] || [ "$DOCKER_PASS" = "null" ]; then
+                        echo "ERROR: Docker Hub credentials are missing"
+                        exit 1
+                    fi
+
+                    echo "Docker Hub credentials retrieved successfully"
+
+                    trap 'docker logout >/dev/null 2>&1 || true; unset SECRET_JSON DOCKER_USER DOCKER_PASS' EXIT
+
+                    echo "$DOCKER_PASS" | docker login \
                         -u "$DOCKER_USER" --password-stdin
 
-                        docker push ${IMAGE_NAME}:${BUILD_NUMBER}
+                    echo "Pushing versioned Docker image"
+                    docker push ${IMAGE_NAME}:${BUILD_NUMBER}
 
-                        docker push ${IMAGE_NAME}:latest
+                    echo "Pushing latest Docker image"
+                    docker push ${IMAGE_NAME}:latest
 
-                        docker logout
-                    '''
-                }
-            }
-        }
-        // 5. Check Kubernetes connection
-        stage('Check Kubernetes Connection') {
-            steps {
-                sh 'kubectl get nodes'
-            }
-        }
-
-        // 6. Deploy application to Kubernetes
-        stage('Deploy to Kubernetes') {
-            steps {
-                sh '''
-                    kubectl set image deployment/python-deployment \
-                    python-container=${IMAGE_NAME}:${BUILD_NUMBER} \
-                    --record=false || \
-                    kubectl apply -f k8s/deployment.yaml
+                    echo "Docker images pushed successfully"
                 '''
             }
         }
 
-        // 7. Verify deployment
+        stage('Check Kubernetes Connection') {
+            steps {
+                echo 'Checking Kubernetes cluster connection'
+                sh 'kubectl get nodes'
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                sh '''
+                    echo "Applying Kubernetes deployment configuration"
+
+                    kubectl apply -f k8s/deployment.yaml
+
+                    echo "Updating deployment with new Docker image"
+
+                    kubectl set image deployment/python-deployment \
+                        python-container=${IMAGE_NAME}:${BUILD_NUMBER}
+                '''
+            }
+        }
+
         stage('Verify Deployment') {
             steps {
                 sh '''
